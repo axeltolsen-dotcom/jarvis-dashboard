@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jarvis</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#000;color:#ececec;overflow:hidden;position:fixed;width:100%;
+ font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+#app{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;width:100%;height:100%}
+header{height:56px;padding:0 14px;padding-top:env(safe-area-inset-top);box-sizing:content-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;
+ border-bottom:1px solid #1c1c1e;background:#000;-webkit-flex:none;flex:none;position:relative}
+header .t{font-size:19px;font-weight:600;margin-left:10px;-webkit-flex:1;flex:1}
+header .sub{font-size:12px;color:#7d8590;font-weight:400;display:block;margin-top:1px}
+.av{width:32px;height:32px;border-radius:50%;background:#0a1a2a url(favicon.png) center/cover;-webkit-flex:none;flex:none;box-shadow:0 0 10px rgba(80,200,255,.45)}
+.btn{background:none;border:0;color:#cfd3d8;font-size:26px;width:44px;height:44px;border-radius:22px;line-height:1}
+.btn:active{background:#1c1c1e}
+#menu{position:absolute;right:10px;top:56px;background:#1c1c1e;border:1px solid #2c2c2e;border-radius:14px;min-width:190px;display:none;z-index:10;overflow:hidden;margin-top:env(safe-area-inset-top)}
+#menu button{display:block;width:100%;text-align:left;background:none;border:0;color:#ececec;font-size:16px;padding:14px 16px;border-bottom:1px solid #2c2c2e}
+#menu button:last-child{border-bottom:0}
+#menu button:active{background:#2c2c2e}
+#list{-webkit-flex:1;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 14px 8px;max-width:820px;width:100%;margin:0 auto}
+.row{display:-webkit-flex;display:flex;margin:10px 0;-webkit-align-items:flex-end;align-items:flex-end}
+.row.me{-webkit-justify-content:flex-end;justify-content:flex-end}
+.row .av{margin-right:9px;margin-bottom:2px}
+.bub{max-width:78%;padding:11px 15px;font-size:17px;line-height:1.38;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word}
+.me .bub{background:#2f2f31;color:#f5f5f5;border-radius:20px 20px 6px 20px}
+.bot .bub{background:none;padding:6px 4px;border-radius:0;max-width:84%}
+.bot .bub.err{color:#ff8a80}
+.dots{display:inline-block;padding:10px 4px}
+.dots i{display:inline-block;width:9px;height:9px;margin:0 3px;border-radius:50%;background:#8b949e;-webkit-animation:b 1.2s infinite ease-in-out;animation:b 1.2s infinite ease-in-out}
+.dots i:nth-child(2){-webkit-animation-delay:.18s;animation-delay:.18s}
+.dots i:nth-child(3){-webkit-animation-delay:.36s;animation-delay:.36s}
+@-webkit-keyframes b{0%,60%,100%{opacity:.25;-webkit-transform:translateY(0)}30%{opacity:1;-webkit-transform:translateY(-5px)}}
+@keyframes b{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-5px)}}
+.empty{text-align:center;color:#6b7280;margin-top:18vh;font-size:17px}
+.empty .av{width:72px;height:72px;margin:0 auto 14px;box-shadow:0 0 26px rgba(80,200,255,.5)}
+#bar{-webkit-flex:none;flex:none;padding:8px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:#000;max-width:820px;width:100%;margin:0 auto}
+#box{display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;background:#1c1c1e;border:1px solid #2c2c2e;border-radius:26px;padding:6px 6px 6px 16px}
+#inp{-webkit-flex:1;flex:1;background:none;border:0;outline:0;color:#f5f5f5;font-size:17px;font-family:inherit;resize:none;height:34px;max-height:120px;padding:6px 0;line-height:22px;-webkit-appearance:none}
+#send{width:38px;height:38px;border-radius:50%;border:0;background:#f5f5f5;color:#000;font-size:20px;font-weight:700;-webkit-flex:none;flex:none;margin-left:8px}
+#send:disabled{background:#3a3a3c;color:#777}
+#setup{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;z-index:20;display:none;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+#setup .card{width:88%;max-width:420px;text-align:center}
+#setup .av{width:84px;height:84px;margin:0 auto 18px;box-shadow:0 0 30px rgba(80,200,255,.55)}
+#setup h1{font-size:24px;margin:0 0 6px}
+#setup p{color:#8b949e;font-size:15px;margin:0 0 20px}
+#code{width:100%;background:#1c1c1e;border:1px solid #2c2c2e;border-radius:14px;color:#f5f5f5;font-size:17px;padding:14px;outline:0;-webkit-appearance:none}
+#save{width:100%;margin-top:12px;padding:14px;border:0;border-radius:14px;background:#f5f5f5;color:#000;font-size:17px;font-weight:600}
+#cancel{margin-top:12px;background:none;border:0;color:#8b949e;font-size:15px;padding:8px}
+#setupErr{color:#ff8a80;font-size:14px;min-height:20px;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <a href="./" class="btn" style="text-decoration:none;font-size:22px;text-align:center;line-height:44px;margin-left:-8px" title="Dashboard">&#8249;</a>
+  <div class="av"></div>
+  <div class="t">Jarvis<span class="sub" id="status">online</span></div>
+  <button class="btn" id="menuBtn" aria-label="Menu">&#8943;</button>
+  <div id="menu"><button id="mCode">Change code</button><button id="mClear">Clear chat</button></div>
+ </header>
+ <div id="list"></div>
+ <div id="bar"><div id="box"><textarea id="inp" rows="1" placeholder="Message Jarvis"></textarea><button id="send" aria-label="Send">&#8593;</button></div></div>
+</div>
+<div id="setup"><div class="card">
+ <div class="av"></div>
+ <h1>Enter your secret code</h1>
+ <p>Type or paste it once. It stays on this iPad only.</p>
+ <input id="code" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Secret code">
+ <button id="save">Save</button>
+ <div id="setupErr"></div>
+ <button id="cancel" style="display:none">Cancel</button>
+</div></div>
+<script>
+(function () {
+  "use strict";
+  // ---- config -------------------------------------------------------------
+  var HOOK = "https://api2.cursor.sh/automations/webhook/39da2c85-f5f0-5375-aee6-d212ba53aa51";
+  var REPLY_URLS = [
+    "https://axeltolsen-dotcom.github.io/jarvis-dashboard/replies/",
+    "https://raw.githubusercontent.com/axeltolsen-dotcom/jarvis-dashboard/main/replies/"
+  ];
+  var POLL_MS = 5000, POLL_MAX_MS = 5 * 60 * 1000;
+  var K_CODE = "jarvis_code", K_HIST = "jarvis_chat", K_PEND = "jarvis_pending";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var list = $("list"), inp = $("inp"), sendBtn = $("send");
+  var hist = [], pollTimer = null, busy = false, typingEl = null;
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  // ---- layout: use innerHeight, not 100vh ----------------------------------
+  function fit() {
+    var h = window.innerHeight + "px";
+    document.documentElement.style.height = h;
+    document.body.style.height = h;
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", function () { setTimeout(fit, 200); });
+  fit();
+  document.addEventListener("touchmove", function (e) {
+    var t = e.target;
+    while (t && t !== document.body) { if (t === list || t === inp) return; t = t.parentNode; }
+    e.preventDefault();
+  }, { passive: false });
+
+  // ---- helpers ------------------------------------------------------------
+  function b64(bytes) { var s = ""; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); }
+  function unb64(str) { var s = atob(str), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  function rid() {
+    var a = new Uint8Array(9); crypto.getRandomValues(a);
+    return b64(a).replace(/\+/g, "a").replace(/\//g, "b");
+  }
+
+  // ---- rendering ----------------------------------------------------------
+  function scrollDown() { list.scrollTop = list.scrollHeight; }
+  function addMsg(role, text, isErr) {
+    var row = document.createElement("div"); row.className = "row " + (role === "me" ? "me" : "bot");
+    if (role !== "me") { var av = document.createElement("div"); av.className = "av"; row.appendChild(av); }
+    var b = document.createElement("div"); b.className = "bub" + (isErr ? " err" : ""); b.textContent = text;
+    row.appendChild(b); list.appendChild(row); scrollDown(); return row;
+  }
+  function render() {
+    list.innerHTML = "";
+    if (!hist.length) {
+      var e = document.createElement("div"); e.className = "empty";
+      e.innerHTML = '<div class="av"></div>Good evening, Axel.<br>How may I help?';
+      list.appendChild(e);
+    }
+    for (var i = 0; i < hist.length; i++) addMsg(hist[i].role === "user" ? "me" : "bot", hist[i].text, hist[i].err);
+    if (busy) showTyping();
+  }
+  function showTyping() {
+    hideTyping();
+    var row = document.createElement("div"); row.className = "row bot";
+    row.innerHTML = '<div class="av"></div><div class="bub"><span class="dots"><i></i><i></i><i></i></span></div>';
+    list.appendChild(row); typingEl = row; scrollDown();
+  }
+  function hideTyping() { if (typingEl && typingEl.parentNode) typingEl.parentNode.removeChild(typingEl); typingEl = null; }
+  function setBusy(b) { busy = b; sendBtn.disabled = b; $("status").textContent = b ? "typing\u2026" : "online"; }
+  function saveHist() { lsSet(K_HIST, JSON.stringify(hist.slice(-80))); }
+  function pushHist(role, text, err) {
+    hist.push({ role: role, text: text, err: !!err });
+    saveHist();
+  }
+  function fail(msg) {
+    setBusy(false); hideTyping(); lsDel(K_PEND);
+    pushHist("assistant", msg, true); render();
+  }
+
+  // ---- send ---------------------------------------------------------------
+  async function send() {
+    var text = inp.value.replace(/^\s+|\s+$/g, "");
+    if (!text || busy) return;
+    var code = lsGet(K_CODE);
+    if (!code) { openSetup(false); return; }
+    inp.value = ""; autoGrow();
+    var turns = hist.filter(function (h) { return !h.err; }).slice(-6).map(function (h) { return { role: h.role, text: h.text }; });
+    pushHist("user", text);
+    var id = rid();
+    var keyBytes = new Uint8Array(32); crypto.getRandomValues(keyBytes);
+    var key = b64(keyBytes);
+    setBusy(true); render();
+    var res;
+    try {
+      res = await fetch(HOOK, {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + code, "Content-Type": "application/json" },
+        body: JSON.stringify({ id: id, key: key, message: text, history: turns })
+      });
+    } catch (e) {
+      fail("I couldn\u2019t reach the message line just now, Axel. Check the Wi-Fi and try again. (If Wi-Fi is fine, the browser may be blocking the connection.)");
+      return;
+    }
+    if (res.status === 401 || res.status === 403) { fail("That secret code was not accepted. Tap \u22EF then \u201CChange code\u201D and enter it again."); return; }
+    if (!res.ok) { fail("Something went wrong sending that (error " + res.status + "). Please try again in a moment."); return; }
+    var pend = { id: id, key: key, start: Date.now() };
+    lsSet(K_PEND, JSON.stringify(pend));
+    poll(pend);
+  }
+
+  // ---- poll + decrypt -----------------------------------------------------
+  async function decrypt(keyB64, data) {
+    var k = await crypto.subtle.importKey("raw", unb64(keyB64), { name: "AES-GCM" }, false, ["decrypt"]);
+    var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(data.iv) }, k, unb64(data.ct));
+    var bytes = new Uint8Array(pt), s = "";
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return decodeURIComponent(escape(s)); // utf-8 decode, works on every Safari
+  }
+  async function fetchReply(id) {
+    for (var i = 0; i < REPLY_URLS.length; i++) {
+      try {
+        var r = await fetch(REPLY_URLS[i] + id + ".json?t=" + Date.now(), { cache: "no-store" });
+        if (r.ok) return await r.json();
+      } catch (e) {}
+    }
+    return null;
+  }
+  function poll(pend) {
+    clearTimeout(pollTimer);
+    if (!busy) setBusy(true);
+    if (!typingEl) showTyping();
+    var tick = async function () {
+      var data = await fetchReply(pend.id);
+      if (data && data.iv && data.ct) {
+        try {
+          var txt = await decrypt(pend.key, data);
+          lsDel(K_PEND); setBusy(false); hideTyping(); pushHist("assistant", txt); render(); return;
+        } catch (e) { fail("I got a reply but couldn\u2019t unlock it. Please send that again."); return; }
+      }
+      if (Date.now() - pend.start > POLL_MAX_MS) { fail("I\u2019m taking longer than usual, Axel. Please try sending that again."); return; }
+      pollTimer = setTimeout(tick, POLL_MS);
+    };
+    pollTimer = setTimeout(tick, 2500);
+  }
+
+  // ---- setup / menu -------------------------------------------------------
+  function openSetup(canCancel) {
+    $("setup").style.display = "-webkit-flex"; $("setup").style.display = "flex";
+    $("code").value = ""; $("setupErr").textContent = "";
+    $("cancel").style.display = canCancel ? "inline-block" : "none";
+    $("menu").style.display = "none";
+  }
+  function closeSetup() { $("setup").style.display = "none"; }
+  $("save").addEventListener("click", function () {
+    var v = $("code").value.replace(/^\s+|\s+$/g, "");
+    if (v.length < 8) { $("setupErr").textContent = "That looks too short. Paste the whole code."; return; }
+    lsSet(K_CODE, v); $("code").value = ""; closeSetup();
+  });
+  $("cancel").addEventListener("click", closeSetup);
+  $("menuBtn").addEventListener("click", function (e) { e.stopPropagation(); var m = $("menu"); m.style.display = m.style.display === "block" ? "none" : "block"; });
+  document.addEventListener("click", function () { $("menu").style.display = "none"; });
+  $("mCode").addEventListener("click", function () { openSetup(true); });
+  $("mClear").addEventListener("click", function () {
+    if (busy) return; hist = []; saveHist(); render(); $("menu").style.display = "none";
+  });
+
+  // ---- input --------------------------------------------------------------
+  function autoGrow() { inp.style.height = "34px"; inp.style.height = Math.min(inp.scrollHeight, 120) + "px"; }
+  inp.addEventListener("input", autoGrow);
+  inp.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+  sendBtn.addEventListener("click", send);
+
+  // ---- boot ---------------------------------------------------------------
+  try { hist = JSON.parse(lsGet(K_HIST) || "[]") || []; } catch (e) { hist = []; }
+  render();
+  if (!lsGet(K_CODE)) openSetup(false);
+  var p = null; try { p = JSON.parse(lsGet(K_PEND) || "null"); } catch (e) {}
+  if (p && p.id && Date.now() - p.start < POLL_MAX_MS) { setBusy(true); render(); poll(p); } else if (p) { lsDel(K_PEND); }
+})();
+</script>
+</body>
+</html>
