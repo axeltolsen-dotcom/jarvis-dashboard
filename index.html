@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Axel's J.A.R.V.I.S. Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#020b18">
+<style>
+html,body{margin:0;padding:0;background:#020b18;}
+body{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:300;color:#bfeeff;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0);}
+.jv{position:relative;overflow:hidden;box-sizing:border-box;-webkit-box-sizing:border-box;min-height:100%;padding:14px;background-color:#020b18;background-image:-webkit-linear-gradient(top,rgba(60,180,255,.07) 1px,transparent 1px),-webkit-linear-gradient(left,rgba(60,180,255,.07) 1px,transparent 1px),-webkit-radial-gradient(50% 0%,ellipse,#0a2a4a 0%,#03101f 60%,#020b18 100%);background-image:linear-gradient(rgba(60,180,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(60,180,255,.07) 1px,transparent 1px),radial-gradient(ellipse at 50% 0%,#0a2a4a 0%,#03101f 60%,#020b18 100%);-webkit-background-size:32px 32px,32px 32px,100% 100%;background-size:32px 32px,32px 32px,100% 100%;}
+.jv *{box-sizing:border-box;-webkit-box-sizing:border-box;}
+.scan{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:5;background-image:-webkit-repeating-linear-gradient(top,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,20,40,.22) 3px);background-image:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,20,40,.22) 3px);}
+.top{position:relative;z-index:2;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between;-webkit-box-align:center;-webkit-align-items:center;align-items:center;margin:0 6px 8px 6px;padding-bottom:10px;border-bottom:1px solid rgba(80,200,255,.45);}
+.brand{color:#7fe3ff;font-size:20px;letter-spacing:7px;text-shadow:0 0 10px rgba(80,210,255,.9);}
+.tag{font-family:Menlo,Courier,monospace;font-size:12px;letter-spacing:2px;color:#4fb4e0;margin-top:4px;}
+.hello{text-align:right;color:#a6ecff;font-size:20px;text-shadow:0 0 8px rgba(80,210,255,.7);}
+.row{position:relative;z-index:2;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;}
+.w{display:-webkit-box;display:-webkit-flex;display:flex;padding:6px;width:100%;}
+.w3{width:33.3333%;}
+.w6{width:66.6667%;}
+.w4{width:25%;}
+.tile{position:relative;-webkit-box-flex:1;-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;background:rgba(10,60,110,.28);border:1px solid rgba(80,200,255,.75);padding:16px 18px;overflow:hidden;-webkit-clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));-webkit-box-shadow:inset 0 0 28px rgba(40,160,255,.28);box-shadow:inset 0 0 28px rgba(40,160,255,.28),inset 0 0 2px rgba(120,220,255,.9);}
+.tile:before,.tile:after{content:"";position:absolute;width:19px;height:19px;background-image:-webkit-linear-gradient(top right,transparent 47%,#7fe3ff 48%,#7fe3ff 54%,transparent 55%);background-image:linear-gradient(to bottom left,transparent 47%,#7fe3ff 48%,#7fe3ff 54%,transparent 55%);}
+.tile:before{right:0;top:0;}
+.tile:after{left:0;bottom:0;}
+h2{position:relative;margin:0 0 12px 0;padding-left:16px;color:#7fe3ff;font-family:Menlo,Courier,monospace;font-size:13px;letter-spacing:3px;text-transform:uppercase;font-weight:400;text-shadow:0 0 8px rgba(80,210,255,.9);}
+h2:before{content:"";position:absolute;left:0;top:3px;width:7px;height:7px;background:#ffc83d;}
+.clock{position:relative;z-index:1;font-size:104px;line-height:1.05;font-weight:100;color:#e6fbff;text-shadow:0 0 6px rgba(150,230,255,.9),0 0 24px rgba(40,170,255,.9);letter-spacing:2px;}
+.sec{font-size:42px;color:#5ccbff;text-shadow:0 0 12px rgba(40,170,255,.9);}
+.date{position:relative;z-index:1;font-size:30px;color:#a6ecff;margin-top:6px;text-shadow:0 0 10px rgba(80,210,255,.7);}
+.tz{position:relative;z-index:1;font-family:Menlo,Courier,monospace;font-size:13px;color:#4fb4e0;margin-top:8px;letter-spacing:3px;}
+.rings{position:absolute;right:-20px;top:50%;width:300px;height:300px;margin-top:-150px;opacity:.7;}
+.rings svg{position:absolute;left:0;top:0;width:300px;height:300px;}
+.spin{position:absolute;left:0;top:0;width:300px;height:300px;-webkit-animation:jvspin 120s linear infinite;animation:jvspin 120s linear infinite;}
+@-webkit-keyframes jvspin{from{-webkit-transform:rotate(0deg);}to{-webkit-transform:rotate(360deg);}}
+@keyframes jvspin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+.day{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between;-webkit-box-align:center;-webkit-align-items:center;align-items:center;padding:8px 0;border-bottom:1px solid rgba(80,200,255,.25);font-size:18px;}
+.day .a{width:62px;color:#7fe3ff;font-family:Menlo,Courier,monospace;font-size:15px;font-weight:400;text-shadow:0 0 8px rgba(80,210,255,.8);}
+.day .b{-webkit-box-flex:1;-webkit-flex:1;flex:1;color:#bfeeff;}
+.day .c{color:#e6fbff;white-space:nowrap;text-shadow:0 0 8px rgba(80,210,255,.6);}
+.now{font-size:46px;font-weight:100;color:#e6fbff;text-shadow:0 0 6px rgba(150,230,255,.9),0 0 20px rgba(40,170,255,.9);line-height:1.1;}
+.small{font-family:Menlo,Courier,monospace;font-size:12px;color:#5aa8cc;margin-top:10px;line-height:1.5;}
+.big{font-size:25px;color:#e6fbff;line-height:1.25;text-shadow:0 0 10px rgba(80,210,255,.6);}
+.cd{font-size:60px;font-weight:100;color:#e6fbff;text-shadow:0 0 6px rgba(150,230,255,.9),0 0 20px rgba(40,170,255,.9);line-height:1.1;}
+.cd span{font-size:20px;}
+.frow{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-pack:justify;-webkit-justify-content:space-between;justify-content:space-between;padding:7px 0;font-size:19px;border-bottom:1px solid rgba(80,200,255,.25);}
+.hi{color:#8fe6ff;}
+.warn{background:rgba(20,110,190,.25);border:1px solid rgba(80,200,255,.8);border-left:4px solid #ffc83d;padding:12px 14px;font-size:19px;color:#d6f6ff;margin-bottom:10px;line-height:1.35;text-shadow:0 0 8px rgba(80,210,255,.5);}
+.grid2{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:-4px;}
+.cell{width:50%;padding:4px;}
+.cell3{width:33.3333%;padding:4px;}
+.cmd{height:100%;background:rgba(2,20,40,.6);border:1px solid rgba(80,200,255,.5);border-left:3px solid #38b6ff;padding:9px 11px;}
+.cmd code{display:block;font-family:Menlo,Courier,monospace;font-size:15px;color:#7fe3ff;text-shadow:0 0 8px rgba(80,210,255,.8);word-wrap:break-word;}
+.cmd div{font-size:14px;color:#a6d8ea;margin-top:4px;line-height:1.3;}
+.bot{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;height:100%;padding:9px 11px;border:1px solid rgba(80,200,255,.5);background:rgba(2,20,40,.6);}
+.badge{-webkit-flex-shrink:0;flex-shrink:0;width:50px;height:50px;margin-right:12px;border-radius:25px;border:2px solid #5ccbff;-webkit-box-shadow:0 0 10px rgba(80,210,255,.7);box-shadow:0 0 10px rgba(80,210,255,.7),inset 0 0 8px rgba(80,210,255,.4);text-align:center;line-height:46px;font-size:21px;font-weight:300;color:#bfeeff;text-shadow:0 0 8px rgba(80,210,255,.9);}
+.badge.d{border-style:dashed;border-color:#7fe3ff;}
+.bot b{display:block;font-size:19px;font-weight:400;color:#e6fbff;text-shadow:0 0 8px rgba(80,210,255,.6);}
+.bot span{display:block;font-size:13px;color:#7fb9d4;line-height:1.3;margin-top:2px;}
+.link{display:block;min-height:64px;padding:12px 14px;border:1px solid rgba(80,200,255,.7);background:rgba(20,110,190,.22);text-decoration:none;color:#bfeeff;font-size:21px;font-weight:300;text-shadow:0 0 10px rgba(80,210,255,.8);}
+.link small{display:block;font-family:Menlo,Courier,monospace;font-size:12px;color:#5aa8cc;margin-top:2px;text-shadow:none;}
+a.more{color:#7fe3ff;text-decoration:underline;font-family:Menlo,Courier,monospace;font-size:13px;display:inline-block;padding:10px 0;}
+.foot{position:relative;z-index:2;text-align:center;font-family:Menlo,Courier,monospace;font-size:11px;color:#3f88aa;padding:8px 0 4px 0;}
+.foot a{color:#5ccbff;}
+@media (max-width:980px){.w3,.w6,.w4{width:100%;}.w4{width:50%;}.clock{font-size:96px;}}
+@media (max-width:640px){.w4,.cell,.cell3{width:100%;}.clock{font-size:60px;}.sec{font-size:28px;}.rings{display:none;}.hello{display:none;}}
+</style>
+</head>
+<body>
+<div class="jv">
+<div class="scan"></div>
+<div class="top">
+  <div><div class="brand">J.A.R.V.I.S. // AXEL</div><div class="tag">SYS ONLINE &middot; MOUNTAIN TIME &middot; IDAHO FALLS</div></div>
+  <div class="hello" id="hello">Welcome, Axel.</div>
+</div>
+
+<div class="row">
+  <div class="w w6"><div class="tile">
+    <div class="rings">
+      <div class="spin"><svg viewBox="0 0 300 300" width="300" height="300"><circle cx="150" cy="150" r="140" fill="none" stroke="#5ccbff" stroke-width="6" stroke-dasharray="60 28 20 28"/><circle cx="150" cy="150" r="126" fill="none" stroke="#3aa8f0" stroke-width="1" stroke-dasharray="2 6"/></svg></div>
+      <svg viewBox="0 0 300 300" width="300" height="300">
+        <circle cx="150" cy="150" r="108" fill="none" stroke="#2a7fc0" stroke-width="10" stroke-dasharray="30 8" opacity="0.5"/>
+        <circle id="secarc" cx="150" cy="150" r="92" fill="none" stroke="#7fe3ff" stroke-width="3" stroke-dasharray="578" stroke-dashoffset="578" transform="rotate(-90 150 150)"/>
+        <circle cx="150" cy="150" r="76" fill="none" stroke="#5ccbff" stroke-width="1"/>
+        <circle cx="150" cy="150" r="60" fill="none" stroke="#3aa8f0" stroke-width="14" stroke-dasharray="2 10" opacity="0.7"/>
+      </svg>
+    </div>
+    <h2>Local time</h2>
+    <div class="clock"><span id="time">--:--</span><span class="sec" id="sec"></span></div>
+    <div class="date" id="date">Turn on JavaScript to see the clock.</div>
+    <div class="tz">MOUNTAIN TIME &middot; IDAHO FALLS</div>
+  </div></div>
+
+  <div class="w w3"><div class="tile">
+    <h2>Idaho Falls weather</h2>
+    <div id="wx">
+      <div class="big">Loading the forecast&hellip;</div>
+    </div>
+    <a class="more" href="https://forecast.weather.gov/MapClick.php?lat=43.4917&amp;lon=-112.0339" target="_blank">Weather.gov forecast</a>
+    <div class="small" style="margin-top:0">Weather data by <a href="https://open-meteo.com/" target="_blank" style="color:#5ccbff">Open-Meteo.com</a></div>
+  </div></div>
+</div>
+
+<div class="row">
+  <div class="w w3"><div class="tile">
+    <h2>Formula 1 &middot; Ferrari &amp; McLaren</h2>
+    <div class="frow"><span class="hi">2026 teams' standings</span><span>final</span></div>
+    <div class="frow"><span>Ferrari</span><span class="hi">2nd &middot; 545 pts</span></div>
+    <div class="frow"><span>McLaren</span><span class="hi">4th &middot; 484 pts</span></div>
+    <div class="small" style="margin-top:14px">Pre-season testing: Bahrain, Feb 24&ndash;27, 2027. First race: Bahrain, Mar 12&ndash;14, 2027 (a Sprint weekend).</div>
+    <div id="cd"></div>
+    <a class="more" href="https://www.formula1.com/en/racing/2027" target="_blank">2027 calendar on formula1.com</a>
+    <div class="small" style="margin-top:0">Standings from formula1.com; dates from the official 2027 calendar.</div>
+  </div></div>
+
+  <div class="w w6"><div class="tile">
+    <h2>Minecraft &middot; Mark-Craft autopilot</h2>
+    <div class="warn"><b>F8</b> turns the autopilot on and off. Turn <b>F8 off</b> before you type any # command.</div>
+    <div class="grid2">
+      <div class="cell"><div class="cmd"><code>#mine 16 iron_ore deepslate_iron_ore</code><div>Mine 16 iron ore</div></div></div>
+      <div class="cell"><div class="cmd"><code>#mine 8 diamond_ore deepslate_diamond_ore</code><div>Mine 8 diamonds (needs an iron pickaxe)</div></div></div>
+      <div class="cell"><div class="cmd"><code>#stop</code><div>Stop whatever the bot is doing</div></div></div>
+      <div class="cell"><div class="cmd"><code>#goto x y z</code><div>Walk to those coordinates</div></div></div>
+      <div class="cell"><div class="cmd"><code>#sethome</code><div>Set home where you stand</div></div></div>
+      <div class="cell"><div class="cmd"><code>#home</code><div>Walk back home</div></div></div>
+      <div class="cell"><div class="cmd"><code>/tp FriendName @s</code><div>Bring a friend to you (cheats must be on)</div></div></div>
+    </div>
+  </div></div>
+</div>
+
+<div class="row">
+  <div class="w w3"><div class="tile" id="factTile" style="cursor:pointer">
+    <h2>Did you know?</h2>
+    <div class="big" id="fact">The Ferrari F40 was built in 1987 for Ferrari's 40th anniversary, and it was the last Ferrari Enzo Ferrari personally approved.</div>
+    <div class="small">Tap for another fact.</div>
+  </div></div>
+
+  <div class="w w6"><div class="tile">
+    <h2>AI team</h2>
+    <div class="grid2">
+      <div class="cell"><div class="bot"><div class="badge">J</div><div><b>Jarvis</b><span>Main assistant with a butler's dry wit</span></div></div></div>
+      <div class="cell"><div class="bot"><div class="badge d">F</div><div><b>Friday</b><span>Voice assistant</span></div></div></div>
+      <div class="cell"><div class="bot"><div class="badge">E</div><div><b>Edith</b><span>Tactical and research</span></div></div></div>
+      <div class="cell"><div class="bot"><div class="badge d">V</div><div><b>Vison</b><span>Calm and measured</span></div></div></div>
+      <div class="cell"><div class="bot"><div class="badge">Jo</div><div><b>Jocasta</b><span>Composed, keeps things safe</span></div></div></div>
+      <div class="cell"><div class="bot"><div class="badge d">U</div><div><b>U</b><span>Eager workshop arm</span></div></div></div>
+      <div class="cell"><div class="bot"><div class="badge">D</div><div><b>Dum-e</b><span>Clumsy, loyal workshop bot</span></div></div></div>
+      <div class="cell"><div class="bot"><div class="badge d">Ul</div><div><b>Ultron</b><span>Theatrical and sardonic, but helpful</span></div></div></div>
+    </div>
+  </div></div>
+</div>
+
+<div class="row">
+  <div class="w"><div class="tile">
+    <h2>Quick links</h2>
+    <div class="grid2">
+      <div class="cell3"><a class="link" href="https://www.fortnite.com" target="_blank">Fortnite<small>fortnite.com</small></a></div>
+      <div class="cell3"><a class="link" href="https://www.lego.com" target="_blank">LEGO<small>lego.com</small></a></div>
+      <div class="cell3"><a class="link" href="https://www.ferrari.com" target="_blank">Ferrari<small>ferrari.com</small></a></div>
+      <div class="cell3"><a class="link" href="https://www.formula1.com" target="_blank">Formula 1<small>formula1.com</small></a></div>
+      <div class="cell3"><a class="link" href="https://www.marvel.com" target="_blank">Marvel<small>marvel.com</small></a></div>
+      <div class="cell3"><a class="link" href="https://www.bmwusa.com" target="_blank">BMW<small>bmwusa.com</small></a></div>
+    </div>
+  </div></div>
+</div>
+<noscript><div class="foot">JavaScript is off, so the clock, live weather and fun facts are paused. Everything else still works.</div></noscript>
+<div class="foot">J.A.R.V.I.S. dashboard for Axel</div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  var DAYS3 = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+  // Saved forecast (Mon Dec 14, 2026), used only if the live request fails.
+  var SAVED = [
+    ["2026-12-14","Flurries",32,26,50],["2026-12-15","Drizzle",35,24,61],["2026-12-16","Partly cloudy",31,18,0],
+    ["2026-12-17","Partly cloudy",30,15,0],["2026-12-18","Cloudy",35,23,0],["2026-12-19","Drizzle",44,34,56],
+    ["2026-12-20","Cloudy",48,37,0],["2026-12-21","Snow",37,22,58],["2026-12-22","Snow",23,11,37],["2026-12-23","Mostly cloudy",22,11,0]
+  ];
+
+  var FACTS = [
+    "The Ferrari F40 was built in 1987 for Ferrari's 40th anniversary, and it was the last Ferrari Enzo Ferrari personally approved.",
+    "The Ferrari F40 could top 200 mph (about 324 km/h), which made it the first production road car from Ferrari to do so.",
+    "LEGO comes from the Danish words 'leg godt', which means 'play well'.",
+    "LEGO bricks made today still click together with bricks from 1958, when the modern stud-and-tube brick was patented.",
+    "Spider-Man first swung into comics in Amazing Fantasy #15, published in 1962.",
+    "Tony Stark's Iron Man first appeared in Tales of Suspense #39 in 1963.",
+    "BMW stands for Bayerische Motoren Werke, which means Bavarian Motor Works.",
+    "Fortnite Battle Royale launched in September 2017."
+  ];
+
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+
+  // Nth (1-based) Sunday of a month, as a UTC day-of-month.
+  function nthSunday(year, month, n) {
+    var first = new Date(Date.UTC(year, month, 1)).getUTCDay();
+    var firstSunday = 1 + ((7 - first) % 7);
+    return firstSunday + (n - 1) * 7;
+  }
+
+  // Current Mountain time (Idaho Falls) without relying on Intl.
+  function mountain() {
+    var utc = new Date().getTime();
+    var y = new Date(utc - 7 * 3600000).getUTCFullYear();
+    var dstStart = Date.UTC(y, 2, nthSunday(y, 2, 2), 9, 0, 0);   // 2:00 MST
+    var dstEnd = Date.UTC(y, 10, nthSunday(y, 10, 1), 8, 0, 0);   // 2:00 MDT
+    var dst = utc >= dstStart && utc < dstEnd;
+    var d = new Date(utc + (dst ? -6 : -7) * 3600000);
+    return {
+      y: d.getUTCFullYear(), mo: d.getUTCMonth(), d: d.getUTCDate(), dow: d.getUTCDay(),
+      h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds(), dst: dst
+    };
+  }
+
+  function dayNum(y, m0, d) { return Math.floor(Date.UTC(y, m0, d) / 86400000); }
+
+  var lastWx = null;
+
+  function setText(id, t) { var e = $(id); if (e) { e.firstChild ? (e.firstChild.nodeValue = t) : e.appendChild(document.createTextNode(t)); } }
+
+  function tick() {
+    var t = mountain();
+    var h12 = t.h % 12; if (h12 === 0) { h12 = 12; }
+    setText("time", h12 + ":" + pad(t.mi) + " " + (t.h >= 12 ? "PM" : "AM"));
+    setText("sec", " :" + pad(t.s));
+    setText("date", DAYS[t.dow] + ", " + MONTHS[t.mo] + " " + t.d + ", " + t.y);
+    var g = t.h < 5 ? "Burning the midnight oil" : (t.h < 12 ? "Good morning" : (t.h < 18 ? "Good afternoon" : "Good evening"));
+    setText("hello", g + ", Axel.");
+    var arc = $("secarc");
+    if (arc) { arc.setAttribute("stroke-dashoffset", String(578 - 578 * t.s / 60)); }
+    return t;
+  }
+
+  function countdown() {
+    var t = mountain();
+    var now = dayNum(t.y, t.mo, t.d);
+    var race = dayNum(2027, 2, 12) - now;
+    var test = dayNum(2027, 1, 24) - now;
+    var box = $("cd");
+    if (!box) { return; }
+    if (race > 0) {
+      box.innerHTML = '<div class="cd">' + race + '<span> days</span></div><div class="small" style="margin-top:2px">to the 2027 opener in Bahrain' + (test > 0 ? " (testing in " + test + ")" : "") + '</div>';
+    } else {
+      box.innerHTML = "";
+    }
+  }
+
+  function wxText(code) {
+    if (code === 0) { return "Clear"; }
+    if (code === 1) { return "Mostly clear"; }
+    if (code === 2) { return "Partly cloudy"; }
+    if (code === 3) { return "Overcast"; }
+    if (code === 45 || code === 48) { return "Fog"; }
+    if (code >= 51 && code <= 55) { return "Drizzle"; }
+    if (code === 56 || code === 57) { return "Freezing drizzle"; }
+    if (code >= 61 && code <= 65) { return "Rain"; }
+    if (code === 66 || code === 67) { return "Freezing rain"; }
+    if (code >= 71 && code <= 75) { return "Snow"; }
+    if (code === 77) { return "Snow grains"; }
+    if (code >= 80 && code <= 82) { return "Rain showers"; }
+    if (code === 85 || code === 86) { return "Snow showers"; }
+    if (code === 95) { return "Thunderstorm"; }
+    if (code === 96 || code === 99) { return "Thunderstorm, hail"; }
+    return "Mixed";
+  }
+
+  function dow3(ymd) {
+    var p = ymd.split("-");
+    return DAYS3[new Date(Date.UTC(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10))).getUTCDay()];
+  }
+
+  function renderDays(days, cur, note) {
+    var t = mountain();
+    var today = t.y + "-" + pad(t.mo + 1) + "-" + pad(t.d);
+    var out = "";
+    if (cur !== null) {
+      out += '<div class="now">' + Math.round(cur.temp) + '&deg;F</div><div class="small" style="margin:0 0 8px 0">Right now: ' + cur.text + ", wind " + Math.round(cur.wind) + " mph</div>";
+    }
+    var shown = 0;
+    for (var i = 0; i < days.length && shown < 5; i++) {
+      var d = days[i];
+      if (d.date < today) { continue; }
+      shown++;
+      out += '<div class="day"><span class="a">' + (d.date === today ? "Today" : dow3(d.date)) + '</span><span class="b">' + d.text + (d.pop > 0 ? " &middot; " + d.pop + "%" : "") + '</span><span class="c">' + Math.round(d.hi) + "&deg; / " + Math.round(d.lo) + "&deg;F</span></div>";
+    }
+    if (shown === 0) { out += '<div class="big">No forecast available right now. Use the link below.</div>'; }
+    out += '<div class="small">' + note + "</div>";
+    $("wx").innerHTML = out;
+  }
+
+  function fallbackWx() {
+    var days = [];
+    for (var i = 0; i < SAVED.length; i++) {
+      days.push({ date: SAVED[i][0], text: SAVED[i][1], hi: SAVED[i][2], lo: SAVED[i][3], pop: SAVED[i][4] });
+    }
+    renderDays(days, null, "Live weather could not load, so this is a forecast saved on Mon Dec 14, 2026. Tap the link for current weather.");
+  }
+
+  function loadWx() {
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=43.4917&longitude=-112.0339" +
+      "&current=temperature_2m,weather_code,wind_speed_10m" +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+      "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FBoise&forecast_days=6";
+    var done = false;
+    var xhr;
+    try { xhr = new XMLHttpRequest(); } catch (e) { fallbackWx(); return; }
+    var fail = function () { if (!done) { done = true; if (!lastWx) { fallbackWx(); } } };
+    try {
+      xhr.open("GET", url, true);
+      xhr.timeout = 12000;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4 || done) { return; }
+        if (xhr.status !== 200) { fail(); return; }
+        try {
+          var j = JSON.parse(xhr.responseText);
+          var dd = j.daily, days = [];
+          for (var i = 0; i < dd.time.length; i++) {
+            days.push({ date: dd.time[i], text: wxText(dd.weather_code[i]), hi: dd.temperature_2m_max[i], lo: dd.temperature_2m_min[i], pop: dd.precipitation_probability_max[i] || 0 });
+          }
+          var cur = { temp: j.current.temperature_2m, text: wxText(j.current.weather_code), wind: j.current.wind_speed_10m };
+          lastWx = true; done = true;
+          renderDays(days, cur, "Live from Open-Meteo.com, refreshed every 30 minutes.");
+        } catch (e2) { fail(); }
+      };
+      xhr.ontimeout = fail;
+      xhr.onerror = fail;
+      xhr.send(null);
+    } catch (e3) { fail(); }
+  }
+
+  var fi = 0;
+  function showFact() { setText("fact", FACTS[fi]); }
+  function nextFact() { fi = (fi + 1) % FACTS.length; showFact(); }
+
+  try {
+    tick(); countdown(); loadWx();
+    setInterval(tick, 1000);
+    setInterval(countdown, 600000);
+    setInterval(loadWx, 1800000);
+    setInterval(nextFact, 20000);
+    var ft = $("factTile");
+    if (ft) { ft.onclick = nextFact; }
+  } catch (err) {
+    if ($("date")) { setText("date", "The clock could not start. Reload the page."); }
+  }
+})();
+</script>
+</body>
+</html>
