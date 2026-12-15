@@ -73,7 +73,7 @@ header .sub{font-size:12px;color:#7d8590;font-weight:400;display:block;margin-to
 </div>
 <div id="setup"><div class="card">
  <div class="av"></div>
- <h1>Enter your secret code</h1>
+ <h1>Enter your secret code</h1><div style="color:#8b949e;font-size:14px;margin:-2px 0 12px">(your GitHub token)</div>
  <p>Type or paste it once. It stays on this iPad only.</p>
  <input id="code" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Secret code">
  <button id="save">Save</button>
@@ -84,7 +84,9 @@ header .sub{font-size:12px;color:#7d8590;font-weight:400;display:block;margin-to
 (function () {
   "use strict";
   // ---- config -------------------------------------------------------------
-  var HOOK = "https://api2.cursor.sh/automations/webhook/39da2c85-f5f0-5375-aee6-d212ba53aa51";
+  var ISSUES_URL = "https://api.github.com/repos/axeltolsen-dotcom/jarvis-dashboard/issues";
+  // RSA-OAEP (SHA-256) public key, SPKI base64. The private half lives only on Jarvis's box.
+  var PUB_SPKI = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtZ5RF/kxgg9DCypXlZ5sbVaMs5+8fAQuFbS3l6E94W6V9fKPIiQkJIDWdeuajG2ZmhnqUX4XwJEFTCBb21as+4kyNmAwTdcieW/GbX0S6L3Ov3KmSvmRHd55slxjeif0pVxxW5i9vILPW3+XJYfel9A3xlirf7MYYgoqjSIhEriZH0i4wrJ3y0ayYytS3g/u2EKdgG3KRFD6qL3P9TsM5rOI/3v7OBuRlNfTbSBw2Qh1lx9iB3+0Kpum4O4du6Hu5vwNm12Gbqop0Uekp3jakWW9w0Wn/sqR0IvDys4cdT/5SzJS3c3pQO5Sg9fYYiKgNjUBjkofXGGtD7tL5gSWOQIDAQAB";
   var REPLY_URLS = [
     "https://axeltolsen-dotcom.github.io/jarvis-dashboard/replies/",
     "https://raw.githubusercontent.com/axeltolsen-dotcom/jarvis-dashboard/main/replies/"
@@ -173,22 +175,43 @@ header .sub{font-size:12px;color:#7d8590;font-weight:400;display:block;margin-to
     var keyBytes = new Uint8Array(32); crypto.getRandomValues(keyBytes);
     var key = b64(keyBytes);
     setBusy(true); render();
-    var res;
+    var body;
     try {
-      res = await fetch(HOOK, {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + code, "Content-Type": "application/json" },
-        body: JSON.stringify({ id: id, key: key, message: text, history: turns })
-      });
+      body = await sealPayload({ id: id, key: key, message: text, history: turns });
     } catch (e) {
-      fail("I couldn\u2019t reach the message line just now, Axel. Check the Wi-Fi and try again. (If Wi-Fi is fine, the browser may be blocking the connection.)");
+      fail("This browser couldn\u2019t lock the message safely, so I didn\u2019t send it.");
       return;
     }
-    if (res.status === 401 || res.status === 403) { fail("That secret code was not accepted. Tap \u22EF then \u201CChange code\u201D and enter it again."); return; }
+    var res;
+    try {
+      res = await fetch(ISSUES_URL, {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + code, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "jarvis-chat " + id, body: body, assignees: ["axeltolsen-dotcom"] })
+      });
+    } catch (e) {
+      fail("I couldn\u2019t reach the message line just now, Axel. Check the Wi-Fi and try again.");
+      return;
+    }
+    if (res.status === 401) { fail("That secret code is wrong. Tap \u22EF then \u201CChange code\u201D and enter it again."); return; }
+    if (res.status === 403 || res.status === 404) { fail("The code doesn\u2019t have access to Issues on jarvis-dashboard. Tap \u22EF then \u201CChange code\u201D to use a different one."); return; }
     if (!res.ok) { fail("Something went wrong sending that (error " + res.status + "). Please try again in a moment."); return; }
     var pend = { id: id, key: key, start: Date.now() };
     lsSet(K_PEND, JSON.stringify(pend));
     poll(pend);
+  }
+
+  // ---- hybrid encryption: AES-256-GCM payload, AES key wrapped with RSA-OAEP ----
+  async function sealPayload(obj) {
+    var enc = unescape(encodeURIComponent(JSON.stringify(obj))), pt = new Uint8Array(enc.length);
+    for (var i = 0; i < enc.length; i++) pt[i] = enc.charCodeAt(i);
+    var raw = new Uint8Array(32); crypto.getRandomValues(raw);
+    var iv = new Uint8Array(12); crypto.getRandomValues(iv);
+    var aes = await crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt"]);
+    var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, aes, pt);
+    var rsa = await crypto.subtle.importKey("spki", unb64(PUB_SPKI), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+    var ek = await crypto.subtle.encrypt({ name: "RSA-OAEP" }, rsa, raw);
+    return JSON.stringify({ v: 1, ek: b64(new Uint8Array(ek)), iv: b64(iv), ct: b64(new Uint8Array(ct)) });
   }
 
   // ---- poll + decrypt -----------------------------------------------------
