@@ -48,6 +48,16 @@ header .sub{font-size:12px;color:#7d8590;font-weight:400;display:block;margin-to
 #inp{-webkit-flex:1;flex:1;background:none;border:0;outline:0;color:#f5f5f5;font-size:17px;font-family:inherit;resize:none;height:34px;max-height:120px;padding:6px 0;line-height:22px;-webkit-appearance:none}
 #send{width:38px;height:38px;border-radius:50%;border:0;background:#f5f5f5;color:#000;font-size:20px;font-weight:700;-webkit-flex:none;flex:none;margin-left:8px}
 #send:disabled{background:#3a3a3c;color:#777}
+#mic{width:38px;height:38px;border-radius:50%;border:0;background:#2c2c2e;color:#e6e6e6;-webkit-flex:none;flex:none;margin-left:8px;padding:0;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+#mic svg{width:20px;height:20px;fill:currentColor;display:block}
+#mic:active{background:#3a3a3c}
+#mic.rec{background:#e5333a;color:#fff;-webkit-animation:pulse 1.2s infinite;animation:pulse 1.2s infinite}
+#mic.off{display:none}
+@-webkit-keyframes pulse{0%{box-shadow:0 0 0 0 rgba(229,51,58,.65)}70%{box-shadow:0 0 0 12px rgba(229,51,58,0)}100%{box-shadow:0 0 0 0 rgba(229,51,58,0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(229,51,58,.65)}70%{box-shadow:0 0 0 12px rgba(229,51,58,0)}100%{box-shadow:0 0 0 0 rgba(229,51,58,0)}}
+#note{-webkit-flex:none;flex:none;display:none;max-width:820px;width:100%;margin:0 auto;padding:6px 18px 0;font-size:13px;line-height:1.3;color:#9aa4ae;text-align:center}
+.bot .bub:not(.err){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bot .bub.speaking{color:#8fdcff}
 #setup{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;z-index:20;display:none;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
 #setup .card{width:88%;max-width:420px;text-align:center}
 #setup .av{width:84px;height:84px;margin:0 auto 18px;box-shadow:0 0 30px rgba(80,200,255,.55)}
@@ -66,10 +76,11 @@ header .sub{font-size:12px;color:#7d8590;font-weight:400;display:block;margin-to
   <div class="av"></div>
   <div class="t">Jarvis<span class="sub" id="status">online</span></div>
   <button class="btn" id="menuBtn" aria-label="Menu">&#8943;</button>
-  <div id="menu"><button id="mCode">Change code</button><button id="mClear">Clear chat</button></div>
+  <div id="menu"><button id="mVoice">Voice replies: On</button><button id="mCall">Call mode: Off</button><button id="mCode">Change code</button><button id="mClear">Clear chat</button></div>
  </header>
  <div id="list"></div>
- <div id="bar"><div id="box"><textarea id="inp" rows="1" placeholder="Message Jarvis"></textarea><button id="send" aria-label="Send">&#8593;</button></div></div>
+ <div id="note"></div>
+ <div id="bar"><div id="box"><textarea id="inp" rows="1" placeholder="Message Jarvis"></textarea><button id="mic" aria-label="Talk to Jarvis" title="Talk to Jarvis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.5a3.5 3.5 0 0 0 3.5-3.5V5.5a3.5 3.5 0 0 0-7 0V11a3.5 3.5 0 0 0 3.5 3.5zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.92V19H9.5a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H13v-2.08A6 6 0 0 0 18 11z"/></svg></button><button id="send" aria-label="Send">&#8593;</button></div></div>
 </div>
 <div id="setup"><div class="card">
  <div class="av"></div>
@@ -93,10 +104,11 @@ header .sub{font-size:12px;color:#7d8590;font-weight:400;display:block;margin-to
   ];
   var POLL_MS = 5000, POLL_MAX_MS = 5 * 60 * 1000;
   var K_CODE = "jarvis_code", K_HIST = "jarvis_chat", K_PEND = "jarvis_pending";
+  var K_VOICE = "jarvis_voice", K_CALL = "jarvis_call", K_MIC = "jarvis_mic_used";
 
   var $ = function (id) { return document.getElementById(id); };
   var list = $("list"), inp = $("inp"), sendBtn = $("send");
-  var hist = [], pollTimer = null, busy = false, typingEl = null;
+  var hist = [], pollTimer = null, busy = false, typingEl = null, listening = false;
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -132,6 +144,7 @@ header .sub{font-size:12px;color:#7d8590;font-weight:400;display:block;margin-to
     var row = document.createElement("div"); row.className = "row " + (role === "me" ? "me" : "bot");
     if (role !== "me") { var av = document.createElement("div"); av.className = "av"; row.appendChild(av); }
     var b = document.createElement("div"); b.className = "bub" + (isErr ? " err" : ""); b.textContent = text;
+    if (role !== "me" && !isErr) { b.addEventListener("click", function () { replay(b, text); }); }
     row.appendChild(b); list.appendChild(row); scrollDown(); return row;
   }
   function render() {
@@ -151,7 +164,8 @@ header .sub{font-size:12px;color:#7d8590;font-weight:400;display:block;margin-to
     list.appendChild(row); typingEl = row; scrollDown();
   }
   function hideTyping() { if (typingEl && typingEl.parentNode) typingEl.parentNode.removeChild(typingEl); typingEl = null; }
-  function setBusy(b) { busy = b; sendBtn.disabled = b; $("status").textContent = b ? "typing\u2026" : "online"; }
+  function setBusy(b) { busy = b; sendBtn.disabled = b; refreshStatus(); }
+  function refreshStatus() { $("status").textContent = listening ? "listening\u2026" : (busy ? "typing\u2026" : "online"); }
   function saveHist() { lsSet(K_HIST, JSON.stringify(hist.slice(-80))); }
   function pushHist(role, text, err) {
     hist.push({ role: role, text: text, err: !!err });
@@ -168,6 +182,7 @@ header .sub{font-size:12px;color:#7d8590;font-weight:400;display:block;margin-to
     if (!text || busy) return;
     var code = lsGet(K_CODE);
     if (!code) { openSetup(false); return; }
+    stopSpeaking(); primeSpeech();
     inp.value = ""; autoGrow();
     var turns = hist.filter(function (h) { return !h.err; }).slice(-6).map(function (h) { return { role: h.role, text: h.text }; });
     pushHist("user", text);
@@ -240,7 +255,7 @@ header .sub{font-size:12px;color:#7d8590;font-weight:400;display:block;margin-to
       if (data && data.iv && data.ct) {
         try {
           var txt = await decrypt(pend.key, data);
-          lsDel(K_PEND); setBusy(false); hideTyping(); pushHist("assistant", txt); render(); return;
+          lsDel(K_PEND); setBusy(false); hideTyping(); pushHist("assistant", txt); render(); onReply(txt); return;
         } catch (e) { fail("I got a reply but couldn\u2019t unlock it. Please send that again."); return; }
       }
       if (Date.now() - pend.start > POLL_MAX_MS) { fail("I\u2019m taking longer than usual, Axel. Please try sending that again."); return; }
@@ -275,6 +290,205 @@ header .sub{font-size:12px;color:#7d8590;font-weight:400;display:block;margin-to
   inp.addEventListener("input", autoGrow);
   inp.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
   sendBtn.addEventListener("click", send);
+
+  // ---- voice: talk with the mic, hear replies ---------------------------------
+  var synth = window.speechSynthesis || null;
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var noteTimer = null, primed = false, voiceList = [], keepAlive = [];
+  var rec = null, heard = "", callLoop = false, micDead = false, listenedFromCall = false;
+
+  function note(msg, ms) {
+    var n = $("note"); clearTimeout(noteTimer);
+    if (!msg) { n.style.display = "none"; return; }
+    n.textContent = msg; n.style.display = "block";
+    noteTimer = setTimeout(function () { n.style.display = "none"; }, ms || 9000);
+  }
+  var DICTATION_NOTE = "The mic isn\u2019t available here, Axel. Try the little microphone on the iPad keyboard instead.";
+
+  function voiceOn() {
+    var v = lsGet(K_VOICE);
+    if (v === "1") return true;
+    if (v === "0") return false;
+    return lsGet(K_MIC) === "1"; // default: on once the mic has been used
+  }
+  function callOn() { return lsGet(K_CALL) === "1"; }
+  function refreshMenu() {
+    $("mVoice").textContent = "Voice replies: " + (voiceOn() ? "On" : "Off");
+    $("mCall").textContent = "Call mode: " + (callOn() ? "On" : "Off");
+  }
+  $("mVoice").addEventListener("click", function () {
+    lsSet(K_VOICE, voiceOn() ? "0" : "1");
+    if (!voiceOn()) stopSpeaking(); else primeSpeech();
+    refreshMenu();
+  });
+  $("mCall").addEventListener("click", function () {
+    var on = !callOn(); lsSet(K_CALL, on ? "1" : "0");
+    if (on) { primeSpeech(); if (!SR || micDead) note(DICTATION_NOTE); }
+    else { callLoop = false; }
+    refreshMenu();
+  });
+  $("menuBtn").addEventListener("click", refreshMenu);
+
+  // speech synthesis -----------------------------------------------------------
+  function loadVoices() { try { voiceList = synth ? (synth.getVoices() || []) : []; } catch (e) { voiceList = []; } }
+  if (synth) {
+    loadVoices();
+    try { if (synth.addEventListener) synth.addEventListener("voiceschanged", loadVoices); else synth.onvoiceschanged = loadVoices; } catch (e) {}
+  }
+  function pickVoice() {
+    if (!voiceList.length) loadVoices();
+    var i, v, gb = [];
+    for (i = 0; i < voiceList.length; i++) {
+      v = voiceList[i];
+      if (/^en[-_]GB$/i.test(v.lang || "")) gb.push(v);
+    }
+    for (i = 0; i < gb.length; i++) if (/daniel/i.test(gb[i].name)) return gb[i];
+    for (i = 0; i < gb.length; i++) if (/(oliver|arthur|malcolm|rishi)/i.test(gb[i].name)) return gb[i];
+    if (gb.length) return gb[0];
+    return null;
+  }
+  function primeSpeech() {
+    if (!synth || primed) return;
+    try {
+      var u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u); primed = true;
+    } catch (e) {}
+  }
+  function cleanForSpeech(t) {
+    return String(t)
+      .replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g, " ")
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/https?:\/\/\S+/g, "link")
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, "")
+      .replace(/^\s{0,3}(#{1,6}|>|[-*+])\s+/gm, "")
+      .replace(/[*_\x60#~|>\\]/g, "")
+      .replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+  }
+  function chunkText(t) {
+    var parts = t.match(/[^.!?;:\n]+[.!?;:]*\s*/g) || [t], out = [], cur = "";
+    for (var i = 0; i < parts.length; i++) {
+      if (cur && (cur + parts[i]).length > 180) { out.push(cur); cur = ""; }
+      cur += parts[i];
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  var speakToken = 0, speakingBub = null;
+  function markSpeaking(el) {
+    if (speakingBub) speakingBub.className = speakingBub.className.replace(/ ?speaking/g, "");
+    speakingBub = el || null;
+    if (el) el.className += " speaking";
+  }
+  function stopSpeaking() {
+    speakToken++; markSpeaking(null);
+    try { if (synth) synth.cancel(); } catch (e) {}
+  }
+  function speak(text, bubEl, onDone) {
+    var clean = cleanForSpeech(text);
+    if (!synth || !clean) { if (onDone) onDone(false); return; }
+    try { synth.cancel(); } catch (e) {}
+    var token = ++speakToken, chunks = chunkText(clean), idx = 0, voice = pickVoice();
+    markSpeaking(bubEl);
+    keepAlive = [];
+    function finish(ok) {
+      if (token !== speakToken) return;
+      markSpeaking(null);
+      if (onDone) onDone(ok);
+    }
+    function next() {
+      if (token !== speakToken) return;
+      if (idx >= chunks.length) { finish(true); return; }
+      var u = new SpeechSynthesisUtterance(chunks[idx++]);
+      u.lang = "en-GB"; u.rate = 1.0; u.pitch = 1.0; u.volume = 1;
+      if (voice) u.voice = voice;
+      u.onend = next;
+      u.onerror = function () { finish(false); };
+      keepAlive.push(u); // iOS can garbage-collect utterances mid-speech
+      try { synth.speak(u); } catch (e) { finish(false); }
+    }
+    setTimeout(next, 60); // small gap after cancel() so iOS doesn't swallow the first bit
+  }
+  function replay(bubEl, text) {
+    if (!synth) return;
+    if (bubEl === speakingBub) { stopSpeaking(); return; }
+    primeSpeech();
+    speak(text, bubEl, null);
+  }
+  function onReply(txt) {
+    if (!synth) return;
+    var call = callOn() && SR && !micDead;
+    if (!voiceOn() && !call) return;
+    var rows = list.getElementsByClassName("bub"), last = null, i;
+    for (i = rows.length - 1; i >= 0; i--) { if (rows[i].parentNode.className.indexOf("bot") !== -1 && rows[i].textContent === txt) { last = rows[i]; break; } }
+    speak(txt, last, function (ok) {
+      if (call && ok && callOn()) { callLoop = true; startListening(true); }
+    });
+  }
+
+  // speech recognition -----------------------------------------------------------
+  function setListening(on) {
+    listening = on;
+    $("mic").className = on ? "rec" : (micDead ? "off" : "");
+    $("mic").setAttribute("aria-label", on ? "Stop listening" : "Talk to Jarvis");
+    refreshStatus();
+  }
+  function killMic(msg) {
+    micDead = true; callLoop = false; setListening(false);
+    $("mic").className = "off";
+    note(msg || DICTATION_NOTE, 12000);
+  }
+  function startListening(fromCall) {
+    if (!SR || micDead || listening) return;
+    if (busy) { if (fromCall) callLoop = false; return; }
+    stopSpeaking();
+    var r;
+    try { r = new SR(); } catch (e) { killMic(); return; }
+    rec = r; heard = ""; listenedFromCall = !!fromCall;
+    r.lang = "en-US"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    var failed = false;
+    r.onstart = function () { setListening(true); };
+    r.onresult = function (ev) {
+      var txt = "";
+      for (var i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+      heard = txt;
+      inp.value = txt; autoGrow();
+    };
+    r.onerror = function (ev) {
+      var code = ev && ev.error;
+      if (code === "no-speech" || code === "aborted") return;
+      failed = true;
+      if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture" || code === "language-not-supported") {
+        if (fromCall && code === "not-allowed") note("I can\u2019t start listening by myself on this iPad. Tap the mic when you\u2019re ready.", 10000);
+        else killMic();
+        if (fromCall) { callLoop = false; setListening(false); }
+      } else {
+        callLoop = false; note("I couldn\u2019t hear you just then. Tap the mic to try again, or use the keyboard\u2019s microphone.", 9000);
+      }
+    };
+    r.onend = function () {
+      if (rec !== r) return;
+      rec = null; setListening(false);
+      var said = (heard || "").replace(/^\s+|\s+$/g, "");
+      if (!failed && said) { inp.value = said; autoGrow(); send(); }
+      else if (!failed && listenedFromCall) {
+        callLoop = false;
+        note("I didn\u2019t hear anything, so I\u2019ve stopped listening. Tap the mic to carry on.", 9000);
+      }
+    };
+    try { r.start(); } catch (e) { rec = null; setListening(false); if (!fromCall) killMic(); else callLoop = false; }
+  }
+  function stopListening() {
+    callLoop = false;
+    if (rec) { try { rec.stop(); } catch (e) {} }
+  }
+  $("mic").addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (listening) { stopListening(); return; }
+    lsSet(K_MIC, "1");
+    primeSpeech(); stopSpeaking(); note("");
+    startListening(false);
+  });
+  if (!SR) { micDead = true; $("mic").className = "off"; note(DICTATION_NOTE, 12000); }
+  refreshMenu();
 
   // ---- boot ---------------------------------------------------------------
   try { hist = JSON.parse(lsGet(K_HIST) || "[]") || []; } catch (e) { hist = []; }
